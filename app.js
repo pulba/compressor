@@ -7,7 +7,8 @@ const state = {
     settings: {
         quality: 80,
         maxWidth: 1280,
-        maintainAspectRatio: true
+        maintainAspectRatio: true,
+        outputFormat: 'webp'
     }
 };
 
@@ -20,6 +21,7 @@ const elements = {
     settingsPanel: document.getElementById('settingsPanel'),
     resultsSection: document.getElementById('resultsSection'),
     resultsGrid: document.getElementById('resultsGrid'),
+    outputFormat: document.getElementById('outputFormat'),
     qualitySlider: document.getElementById('qualitySlider'),
     qualityValue: document.getElementById('qualityValue'),
     maxWidthInput: document.getElementById('maxWidthInput'),
@@ -46,6 +48,10 @@ function initEventListeners() {
     elements.dropzone.addEventListener('drop', handleDrop);
 
     // Settings
+    elements.outputFormat.addEventListener('change', (e) => {
+        state.settings.outputFormat = e.target.value;
+    });
+
     elements.qualitySlider.addEventListener('input', (e) => {
         const value = e.target.value;
         elements.qualityValue.textContent = value;
@@ -193,7 +199,16 @@ async function compressImage(file, cardId) {
                     // Update progress
                     updateProgress(cardId, 50);
 
-                    // Convert to WebP
+                    // Determine MIME type and file extension based on output format
+                    const formatMap = {
+                        'webp': { mime: 'image/webp', ext: '.webp' },
+                        'jpeg': { mime: 'image/jpeg', ext: '.jpg' },
+                        'png': { mime: 'image/png', ext: '.png' }
+                    };
+
+                    const format = formatMap[state.settings.outputFormat] || formatMap['webp'];
+
+                    // Convert to selected format
                     canvas.toBlob(
                         (blob) => {
                             if (!blob) {
@@ -209,15 +224,16 @@ async function compressImage(file, cardId) {
                                 compressedBlob: blob,
                                 originalSize: file.size,
                                 compressedSize: blob.size,
-                                filename: file.name.replace(/\.[^.]+$/, '.webp'),
+                                filename: file.name.replace(/\.[^.]+$/, format.ext),
                                 previewUrl: URL.createObjectURL(blob),
                                 dimensions: `${width}x${height}`,
-                                savings: Math.round((1 - blob.size / file.size) * 100)
+                                savings: Math.round((1 - blob.size / file.size) * 100),
+                                format: state.settings.outputFormat.toUpperCase()
                             };
 
                             resolve(result);
                         },
-                        'image/webp',
+                        format.mime,
                         state.settings.quality / 100
                     );
                 } catch (error) {
@@ -292,7 +308,7 @@ function updateResultCard(cardId, result) {
                 </div>
             </div>
             <div class="result-savings">
-                Hemat ${result.savings}% 🎉
+                ${result.format} · Hemat ${result.savings}% 🎉
             </div>
         </div>
         <div class="result-actions">

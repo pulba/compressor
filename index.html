@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
+
 <body>
     <div class="container">
         <!-- Header -->
@@ -52,6 +54,17 @@
         <section class="settings-panel" id="settingsPanel" style="display: none;">
             <h3>Pengaturan Kompresi</h3>
             <div class="settings-grid">
+                <div class="setting-item">
+                    <label for="outputFormat">
+                        Format Output
+                    </label>
+                    <select id="outputFormat" class="select-dropdown">
+                        <option value="webp">WebP (Recommended - Paling Kecil)</option>
+                        <option value="jpeg">JPEG (Kompatibilitas Tinggi)</option>
+                        <option value="png">PNG (Lossless - Kualitas Terbaik)</option>
+                    </select>
+                    <small>WebP: ukuran terkecil | JPEG: support luas | PNG: tanpa kompresi lossy</small>
+                </div>
                 <div class="setting-item">
                     <label for="qualitySlider">
                         Kualitas: <span id="qualityValue">80</span>%
@@ -100,7 +113,7 @@
         <!-- Footer -->
         <footer class="footer">
             <p>
-                <strong>Privacy First:</strong> Semua proses dilakukan di browser Anda. 
+                <strong>Privacy First:</strong> Semua proses dilakukan di browser Anda.
                 File tidak pernah di-upload ke server manapun.
             </p>
         </footer>
@@ -108,4 +121,5 @@
 
     <script src="app.js"></script>
 </body>
+
 </html>
