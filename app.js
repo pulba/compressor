@@ -379,9 +379,244 @@ function formatFileSize(bytes) {
 }
 
 // ============================================
+// MODE SWITCHING
+// ============================================
+let currentMode = 'image';
+
+function switchMode(mode) {
+    currentMode = mode;
+
+    // Update tab buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.mode === mode) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+
+    // Show/hide sections based on mode
+    if (mode === 'image') {
+        document.getElementById('imageUploadSection').style.display = 'block';
+        document.getElementById('audioUploadSection').style.display = 'none';
+        document.getElementById('imageSettingsPanel').style.display = 'none';
+        document.getElementById('audioSettingsPanel').style.display = 'none';
+    } else {
+        document.getElementById('imageUploadSection').style.display = 'none';
+        document.getElementById('audioUploadSection').style.display = 'block';
+        document.getElementById('imageSettingsPanel').style.display = 'none';
+        document.getElementById('audioSettingsPanel').style.display = 'none';
+    }
+
+    // Reset results
+    document.getElementById('resultsSection').style.display = 'none';
+    document.getElementById('resultsGrid').innerHTML = '';
+    state.files = [];
+    state.compressedResults = [];
+}
+
+// ============================================
+// AUDIO COMPRESSION
+// ============================================
+const audioState = {
+    bitrate: 48,
+    channel: 'mono'
+};
+
+async function compressAllAudio() {
+    if (state.files.length === 0) return;
+
+    document.getElementById('resultsSection').style.display = 'block';
+    document.getElementById('resultsGrid').innerHTML = '';
+
+    const compressBtn = document.getElementById('compressAudioBtn');
+    compressBtn.disabled = true;
+    compressBtn.textContent = 'Sedang Kompresi...';
+
+    for (let i = 0; i < state.files.length; i++) {
+        const file = state.files[i];
+        const cardId = `result-${i}`;
+
+        createResultCardPlaceholder(cardId, file.name);
+
+        try {
+            const result = await compressAudio(file, cardId);
+            state.compressedResults.push(result);
+            updateAudioResultCard(cardId, result);
+        } catch (error) {
+            console.error(`Error compressing ${file.name}:`, error);
+            updateResultCardError(cardId, error.message);
+        }
+    }
+
+    compressBtn.disabled = false;
+    compressBtn.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        Selesai!
+    `;
+}
+
+async function compressAudio(file, cardId) {
+    try {
+        updateProgress(cardId, 25);
+
+        // Decode audio
+        const audioBuffer = await decodeAudioFile(file);
+        updateProgress(cardId, 50);
+
+        // Get settings
+        const channels = audioState.channel === 'mono' ? 1 : 2;
+        const bitrate = audioState.bitrate;
+
+        // Encode to MP3
+        const mp3Blob = await encodeAudioToMP3(audioBuffer, bitrate, channels);
+        updateProgress(cardId, 100);
+
+        // Create result
+        const result = {
+            originalFile: file,
+            compressedBlob: mp3Blob,
+            originalSize: file.size,
+            compressedSize: mp3Blob.size,
+            filename: file.name.replace(/\.[^.]+$/, '.mp3'),
+            previewUrl: URL.createObjectURL(mp3Blob),
+            savings: Math.round((1 - mp3Blob.size / file.size) * 100),
+            format: 'MP3',
+            bitrate: bitrate + ' kbps',
+            channel: audioState.channel.toUpperCase()
+        };
+
+        return result;
+    } catch (error) {
+        throw new Error(`Gagal compress audio: ${error.message}`);
+    }
+}
+
+function updateAudioResultCard(cardId, result) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+
+    card.innerHTML = `
+        <div class="result-info">
+            <div class="result-filename">${result.filename}</div>
+            <audio controls style="width: 100%; margin: 1rem 0;">
+                <source src="${result.previewUrl}" type="audio/mp3">
+            </audio>
+            <div class="result-stats">
+                <div class="stat">
+                    <span class="stat-label">Sebelum</span>
+                    <span class="stat-value">${formatFileSize(result.originalSize)}</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Sesudah</span>
+                    <span class="stat-value">${formatFileSize(result.compressedSize)}</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Quality</span>
+                    <span class="stat-value">${result.bitrate} ${result.channel}</span>
+                </div>
+            </div>
+            <div class="result-savings">
+                ${result.format} · Hemat ${result.savings}% 🎉
+            </div>
+        </div>
+        <div class="result-actions">
+            <button class="btn btn-success" onclick="downloadSingle(${state.compressedResults.length - 1})">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download
+            </button>
+        </div>
+    `;
+}
+
+// ============================================
+// AUDIO EVENT HANDLERS
+// ============================================
+function initAudioEventListeners() {
+    const audioDropzone = document.getElementById('audioDropzone');
+    const audioFileInput = document.getElementById('audioFileInput');
+    const audioBitrate = document.getElementById('audioBitrate');
+    const audioChannel = document.getElementById('audioChannel');
+    const compressAudioBtn = document.getElementById('compressAudioBtn');
+
+    // Click to upload
+    audioDropzone.addEventListener('click', () => audioFileInput.click());
+
+    // File select
+    audioFileInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files);
+        processAudioFiles(files);
+    });
+
+    // Drag & drop
+    audioDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        audioDropzone.classList.add('drag-over');
+    });
+
+    audioDropzone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        audioDropzone.classList.remove('drag-over');
+    });
+
+    audioDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        audioDropzone.classList.remove('drag-over');
+        const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('audio/'));
+        if (files.length > 0) {
+            processAudioFiles(files);
+        } else {
+            alert('Mohon upload file audio (MP3, WAV, M4A, AAC, FLAC)');
+        }
+    });
+
+    // Settings
+    audioBitrate.addEventListener('change', (e) => {
+        audioState.bitrate = parseInt(e.target.value);
+    });
+
+    audioChannel.addEventListener('change', (e) => {
+        audioState.channel = e.target.value;
+    });
+
+    // Compress button
+    compressAudioBtn.addEventListener('click', compressAllAudio);
+}
+
+function processAudioFiles(files) {
+    state.files = files;
+    state.compressedResults = [];
+
+    document.getElementById('audioSettingsPanel').style.display = 'block';
+    document.getElementById('resultsSection').style.display = 'none';
+    document.getElementById('resultsGrid').innerHTML = '';
+
+    const btn = document.getElementById('compressAudioBtn');
+    btn.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        Kompres ${files.length} Audio
+    `;
+}
+
+// ============================================
 // INITIALIZATION
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
     initEventListeners();
-    console.log('Image Compressor initialized ✓');
+    initAudioEventListeners();
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+    });
+
+    console.log('Media Compressor initialized ✓');
 });

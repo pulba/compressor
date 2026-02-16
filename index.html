@@ -4,12 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Kompres gambar secara gratis langsung di browser. Konversi ke WebP, resize, dan optimalkan ukuran file tanpa upload ke server.">
-    <title>Image Compressor - Kompres Gambar Online</title>
+    <meta name="description" content="Kompres gambar dan audio secara gratis langsung di browser. Konversi gambar ke WebP/JPEG/PNG dan audio ke MP3 tanpa upload ke server.">
+    <title>Image & Audio Compressor - Kompres Online</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- lamejs for MP3 encoding -->
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 </head>
 
 <body>
@@ -28,13 +30,33 @@
                         </linearGradient>
                     </defs>
                 </svg>
-                Image Compressor
+                Media Compressor
             </h1>
-            <p class="tagline">Kompres gambar langsung di browser - Cepat, Gratis, Aman</p>
+            <p class="tagline">Kompres gambar & audio langsung di browser - Cepat, Gratis, Aman</p>
+
+            <!-- Mode Tabs -->
+            <div class="mode-tabs">
+                <button class="tab-btn active" data-mode="image">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                    Gambar
+                </button>
+                <button class="tab-btn" data-mode="audio">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                    Audio
+                </button>
+            </div>
         </header>
 
-        <!-- Upload Section -->
-        <section class="upload-section">
+        <!-- Upload Section - Image -->
+        <section class="upload-section" id="imageUploadSection">
             <div id="dropzone" class="dropzone">
                 <div class="dropzone-content">
                     <svg class="upload-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -50,9 +72,26 @@
             </div>
         </section>
 
-        <!-- Settings Panel -->
-        <section class="settings-panel" id="settingsPanel" style="display: none;">
-            <h3>Pengaturan Kompresi</h3>
+        <!-- Upload Section - Audio -->
+        <section class="upload-section" id="audioUploadSection" style="display: none;">
+            <div id="audioDropzone" class="dropzone">
+                <div class="dropzone-content">
+                    <svg class="upload-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                    <h2>Drag & Drop audio di sini</h2>
+                    <p>atau klik untuk memilih file</p>
+                    <span class="file-types">MP3, WAV, M4A, AAC, FLAC</span>
+                </div>
+                <input type="file" id="audioFileInput" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/m4a,audio/aac,audio/flac" multiple hidden>
+            </div>
+        </section>
+
+        <!-- Settings Panel - Image -->
+        <section class="settings-panel" id="imageSettingsPanel" style="display: none;">
+            <h3>Pengaturan Kompresi Gambar</h3>
             <div class="settings-grid">
                 <div class="setting-item">
                     <label for="outputFormat">
@@ -94,6 +133,41 @@
             </button>
         </section>
 
+        <!-- Settings Panel - Audio -->
+        <section class="settings-panel" id="audioSettingsPanel" style="display: none;">
+            <h3>Pengaturan Kompresi Audio</h3>
+            <div class="settings-grid">
+                <div class="setting-item">
+                    <label for="audioBitrate">
+                        Bitrate (Kualitas)
+                    </label>
+                    <select id="audioBitrate" class="select-dropdown">
+                        <option value="48" selected>48 kbps (Undangan Web - Super Kecil!)</option>
+                        <option value="64">64 kbps (Background Music)</option>
+                        <option value="96">96 kbps (Standar Quality)</option>
+                        <option value="128">128 kbps (High Quality)</option>
+                    </select>
+                    <small>48kbps untuk undangan = ~200-300 KB, jernih & loading cepat</small>
+                </div>
+                <div class="setting-item">
+                    <label for="audioChannel">
+                        Channel
+                    </label>
+                    <select id="audioChannel" class="select-dropdown">
+                        <option value="mono" selected>Mono (File 50% Lebih Kecil!)</option>
+                        <option value="stereo">Stereo (Kualitas Lebih Baik)</option>
+                    </select>
+                    <small>Untuk undangan pakai MONO - ukuran jauh lebih kecil, suara tetap jernih</small>
+                </div>
+            </div>
+            <button id="compressAudioBtn" class="btn btn-primary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Mulai Kompresi
+            </button>
+        </section>
+
         <!-- Results Section -->
         <section class="results-section" id="resultsSection" style="display: none;">
             <div class="results-header">
@@ -119,6 +193,7 @@
         </footer>
     </div>
 
+    <script src="audio-encoder.js"></script>
     <script src="app.js"></script>
 </body>
 
