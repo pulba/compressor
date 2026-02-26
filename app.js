@@ -9,25 +9,49 @@ const state = {
         maxWidth: 1280,
         maintainAspectRatio: true,
         outputFormat: 'webp'
-    }
+    },
+    currentFileIndex: 0 // For processing one file at a time in the workspace
 };
 
 // ============================================
 // DOM ELEMENTS
 // ============================================
 const elements = {
+    // Upload & Sections
     dropzone: document.getElementById('dropzone'),
     fileInput: document.getElementById('fileInput'),
-    settingsPanel: document.getElementById('settingsPanel'),
+    uploadSection: document.getElementById('imageUploadSection'),
+    workspaceSection: document.getElementById('workspaceSection'),
+
+    // Original Panel
+    resetBtn: document.getElementById('resetWorkspaceBtn'),
+    originalPreview: document.getElementById('originalPreview'),
+    originalFormat: document.getElementById('originalFormat'),
+    originalSize: document.getElementById('originalSize'),
+    originalDimensions: document.getElementById('originalDimensions'),
+
+    // Settings Panel
+    formatBtns: document.querySelectorAll('.format-btn'),
+    wsQualitySlider: document.getElementById('wsQualitySlider'),
+    wsQualityValue: document.getElementById('wsQualityValue'),
+    wsMaxWidth: document.getElementById('wsMaxWidth'),
+    wsMaintainAspectRatio: document.getElementById('wsMaintainAspectRatio'),
+    wsCompressBtn: document.getElementById('wsCompressBtn'),
+
+    // Result Panel
+    resultStatePlaceholder: document.getElementById('resultStatePlaceholder'),
+    resultStateActive: document.getElementById('resultStateActive'),
+    compressedPreview: document.getElementById('compressedPreview'),
+    savingsBadge: document.getElementById('savingsBadge'),
+    compressedFormat: document.getElementById('compressedFormat'),
+    compressedSize: document.getElementById('compressedSize'),
+    compressedDimensions: document.getElementById('compressedDimensions'),
+    wsDownloadBtn: document.getElementById('wsDownloadBtn'),
+
+    // Legacy Elements (will be hidden or used for audio only)
+    settingsPanel: document.getElementById('imageSettingsPanel'),
     resultsSection: document.getElementById('resultsSection'),
-    resultsGrid: document.getElementById('resultsGrid'),
-    outputFormat: document.getElementById('outputFormat'),
-    qualitySlider: document.getElementById('qualitySlider'),
-    qualityValue: document.getElementById('qualityValue'),
-    maxWidthInput: document.getElementById('maxWidthInput'),
-    maintainAspectRatio: document.getElementById('maintainAspectRatio'),
-    compressBtn: document.getElementById('compressBtn'),
-    downloadAllBtn: document.getElementById('downloadAllBtn')
+    resultsGrid: document.getElementById('resultsGrid')
 };
 
 // ============================================
@@ -47,24 +71,40 @@ function initEventListeners() {
     elements.dropzone.addEventListener('dragleave', handleDragLeave);
     elements.dropzone.addEventListener('drop', handleDrop);
 
-    // Settings
-    elements.outputFormat.addEventListener('change', (e) => {
-        state.settings.outputFormat = e.target.value;
+    // Workspace Settings
+    elements.formatBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            // Remove active from all
+            elements.formatBtns.forEach(b => b.classList.remove('active'));
+            // Add active to clicked
+            e.target.classList.add('active');
+            // Update state
+            state.settings.outputFormat = e.target.dataset.format;
+        });
     });
 
-    elements.qualitySlider.addEventListener('input', (e) => {
+    elements.wsQualitySlider.addEventListener('input', (e) => {
         const value = e.target.value;
-        elements.qualityValue.textContent = value;
+        elements.wsQualityValue.textContent = value;
         state.settings.quality = parseInt(value);
     });
 
-    elements.maxWidthInput.addEventListener('change', (e) => {
-        state.settings.maxWidth = parseInt(e.target.value);
+    elements.wsMaxWidth.addEventListener('change', (e) => {
+        state.settings.maxWidth = parseInt(e.target.value) || 0;
     });
 
-    elements.maintainAspectRatio.addEventListener('change', (e) => {
+    elements.wsMaintainAspectRatio.addEventListener('change', (e) => {
         state.settings.maintainAspectRatio = e.target.checked;
     });
+
+    // Compress button
+    elements.wsCompressBtn.addEventListener('click', compressWorkspaceImage);
+
+    // Download button
+    elements.wsDownloadBtn.addEventListener('click', () => downloadSingle(state.compressedResults.length - 1));
+
+    // Reset button
+    elements.resetBtn.addEventListener('click', resetWorkspace);
 
     // Compress button
     elements.compressBtn.addEventListener('click', compressAllImages);
@@ -106,37 +146,134 @@ function handleDrop(e) {
     }
 }
 
+// ============================================
+// WORKSPACE UI LOGIC
+// ============================================
+
 function processFiles(files) {
-    state.files = files;
+    if (files.length === 0) return;
+
+    // Only process the first file for the workspace layout
+    // (A multi-file gallery could be added later if needed)
+    const file = files[0];
+    state.files = [file];
     state.compressedResults = [];
 
-    // Show settings panel
-    elements.settingsPanel.style.display = 'block';
-    elements.resultsSection.style.display = 'none';
-    elements.resultsGrid.innerHTML = '';
+    // Switch view
+    elements.uploadSection.style.display = 'none';
+    elements.workspaceSection.style.display = 'block';
 
-    // Update compress button text
-    elements.compressBtn.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
-        Kompres ${files.length} Gambar
-    `;
+    // Reset result panel to placeholder
+    elements.resultStatePlaceholder.style.display = 'flex';
+    elements.resultStateActive.style.display = 'none';
+    elements.wsCompressBtn.textContent = 'Kompres Gambar';
+    elements.wsCompressBtn.disabled = false;
+
+    // Load original image to get preview and dimensions
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+            // Update Original Panel UI
+            elements.originalPreview.src = img.src;
+            elements.originalFormat.textContent = file.type.split('/')[1].toUpperCase();
+            elements.originalDimensions.textContent = `${img.width} × ${img.height}`;
+            elements.originalSize.textContent = formatFileSize(file.size);
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function resetWorkspace() {
+    state.files = [];
+    state.compressedResults = [];
+
+    // Cleanup Object URLs to prevent memory leaks
+    if (elements.originalPreview.src && elements.originalPreview.src.startsWith('blob:')) {
+        URL.revokeObjectURL(elements.originalPreview.src);
+    }
+    if (elements.compressedPreview.src && elements.compressedPreview.src.startsWith('blob:')) {
+        URL.revokeObjectURL(elements.compressedPreview.src);
+    }
+
+    elements.uploadSection.style.display = 'block';
+    elements.workspaceSection.style.display = 'none';
 }
 
 // ============================================
 // IMAGE COMPRESSION
 // ============================================
-async function compressAllImages() {
+async function compressWorkspaceImage() {
     if (state.files.length === 0) return;
 
-    // Show results section
-    elements.resultsSection.style.display = 'block';
-    elements.resultsGrid.innerHTML = '';
+    const file = state.files[0];
+    const cardId = 'ws-result'; // For progress compatibility if needed
 
+    // Update UI state
+    elements.wsCompressBtn.disabled = true;
+    elements.wsCompressBtn.textContent = 'Sedang Kompresi...';
+
+    // Reset previous results
+    state.compressedResults = [];
+
+    try {
+        const result = await compressImage(file, cardId);
+        state.compressedResults.push(result);
+        updateWorkspaceResult(result);
+    } catch (error) {
+        console.error(`Error compressing ${file.name}:`, error);
+        alert(`Gagal kompresi: ${error.message}`);
+    }
+
+    // Re-enable compress button
+    elements.wsCompressBtn.disabled = false;
+    elements.wsCompressBtn.textContent = 'Kompres Gambar';
+}
+
+function updateWorkspaceResult(result) {
+    // Hide placeholder, show result active
+    elements.resultStatePlaceholder.style.display = 'none';
+    elements.resultStateActive.style.display = 'flex';
+
+    // Update Image Preview
+    elements.compressedPreview.src = result.previewUrl;
+
+    // Update Stats
+    elements.compressedFormat.textContent = result.format;
+    elements.compressedDimensions.textContent = result.dimensions.replace('x', ' × ');
+    elements.compressedSize.textContent = formatFileSize(result.compressedSize);
+
+    // Update Savings Badge
+    elements.savingsBadge.textContent = `Hemat: ${result.savings}%`;
+
+    // Style badge color based on savings
+    if (result.savings > 50) {
+        elements.savingsBadge.style.background = 'rgba(74, 222, 128, 0.15)';
+        elements.savingsBadge.style.color = 'var(--success)';
+        elements.savingsBadge.style.borderColor = 'var(--success)';
+    } else if (result.savings > 0) {
+        elements.savingsBadge.style.background = 'rgba(251, 191, 36, 0.15)';
+        elements.savingsBadge.style.color = 'var(--warning)';
+        elements.savingsBadge.style.borderColor = 'var(--warning)';
+    } else {
+        // Did not save space (sometimes happens with very small JPEGs -> WebP)
+        elements.savingsBadge.style.background = 'rgba(248, 113, 113, 0.15)';
+        elements.savingsBadge.style.color = 'var(--danger)';
+        elements.savingsBadge.style.borderColor = 'var(--danger)';
+        elements.savingsBadge.textContent = `Ukuran bertambah: ${Math.abs(result.savings)}%`;
+    }
+}
+
+// Legacy function kept for backward compatibility with audio routines 
+// or if multi-file is re-enabled in the future.
+async function compressAllImages() {
     // Disable compress button
     elements.compressBtn.disabled = true;
     elements.compressBtn.textContent = 'Sedang Kompresi...';
+
+    // Reset previous compression results to prevent duplicates
+    state.compressedResults = [];
 
     // Process each file
     for (let i = 0; i < state.files.length; i++) {
@@ -194,6 +331,13 @@ async function compressImage(file, cardId) {
                     canvas.height = height;
 
                     const ctx = canvas.getContext('2d');
+
+                    // Fill white background for JPEG to prevent transparent PNGs turning black
+                    if (state.settings.outputFormat === 'jpeg') {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, width, height);
+                    }
+
                     ctx.drawImage(img, 0, 0, width, height);
 
                     // Update progress

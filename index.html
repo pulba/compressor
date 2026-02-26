@@ -89,7 +89,7 @@
             </div>
         </section>
 
-        <!-- Settings Panel - Image -->
+        <!-- Settings Panel - Image (Legacy - Hidden in new layout) -->
         <section class="settings-panel" id="imageSettingsPanel" style="display: none;">
             <h3>Pengaturan Kompresi Gambar</h3>
             <div class="settings-grid">
@@ -131,6 +131,148 @@
                 </svg>
                 Mulai Kompresi
             </button>
+        </section>
+
+        <!-- NEW: Workspace Section for 3-Column Layout -->
+        <section class="workspace-section" id="workspaceSection" style="display: none;">
+            <div class="workspace-grid">
+                
+                <!-- Column 1: Original Image Panel -->
+                <div class="workspace-panel original-panel">
+                    <div class="panel-header">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                            Gambar Asli
+                        </h3>
+                        <button id="resetWorkspaceBtn" class="btn-text">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+                            Atur Ulang
+                        </button>
+                    </div>
+                    
+                    <div class="preview-container">
+                        <img id="originalPreview" src="" alt="Original Preview" class="workspace-image">
+                    </div>
+
+                    <div class="image-stats">
+                        <div class="stat-row">
+                            <span class="stat-label">Format:</span>
+                            <span class="stat-value" id="originalFormat">-</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Dimensi:</span>
+                            <span class="stat-value" id="originalDimensions">-</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Ukuran File:</span>
+                            <span class="stat-value" id="originalSize">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column 2: Settings Panel -->
+                <div class="workspace-panel settings-panel-new">
+                    <div class="panel-header">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            Pengaturan Kompresi
+                        </h3>
+                    </div>
+
+                    <div class="workspace-settings">
+                        <div class="setting-group">
+                            <label class="setting-label">Kualitas: <span id="wsQualityValue">80</span>%</label>
+                            <input type="range" id="wsQualitySlider" min="10" max="100" value="80" class="slider mt-1">
+                            <div class="slider-labels">
+                                <span>Rendah (10%)</span>
+                                <span>Tinggi (100%)</span>
+                            </div>
+                            <div class="info-alert">
+                                ✨ Kualitas Tinggi - Bagus untuk situs web dan media sosial
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Format Output</label>
+                            <div class="format-toggles">
+                                <button class="format-btn" data-format="jpeg">JPEG</button>
+                                <button class="format-btn" data-format="png">PNG</button>
+                                <button class="format-btn active" data-format="webp">WEBP</button>
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Dimensi Maksimum</label>
+                            <div class="dimension-inputs">
+                                <div class="dim-input">
+                                    <label>Lebar</label>
+                                    <input type="number" id="wsMaxWidth" value="1280" class="input-number">
+                                </div>
+                                <div class="dim-input" style="opacity: 0.5; pointer-events: none;">
+                                    <label>Tinggi</label>
+                                    <input type="number" id="wsMaxHeight" placeholder="Otomatis" class="input-number" disabled>
+                                </div>
+                            </div>
+                            <label class="checkbox-label mt-2">
+                                <input type="checkbox" id="wsMaintainAspectRatio" checked>
+                                Pertahankan rasio aspek
+                            </label>
+                        </div>
+                    </div>
+
+                    <button id="wsCompressBtn" class="btn btn-primary ws-compress-btn">
+                        Kompres Gambar
+                    </button>
+                </div>
+
+                <!-- Column 3: Result Panel -->
+                <div class="workspace-panel result-panel">
+                    <div class="panel-header">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                            Hasil Kompresi
+                        </h3>
+                    </div>
+                    
+                    <div id="resultStatePlaceholder" class="result-placeholder">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted); margin-bottom: 1rem;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                        <p>Gambar terkompresi akan muncul di sini</p>
+                        <small>Sesuaikan pengaturan dan klik "Kompres Gambar"</small>
+                    </div>
+
+                    <div id="resultStateActive" class="result-active" style="display: none;">
+                        <div class="preview-container result-preview-container">
+                            <img id="compressedPreview" src="" alt="Compressed Preview" class="workspace-image">
+                            <div class="image-overlay" id="imageOverlay">
+                                <button id="wsDownloadBtn" class="btn btn-primary">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    Unduh
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="savings-badge" id="savingsBadge">
+                            Hemat: 0%
+                        </div>
+
+                        <div class="image-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">Format:</span>
+                                <span class="stat-value" id="compressedFormat">-</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Dimensi:</span>
+                                <span class="stat-value" id="compressedDimensions">-</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Ukuran File:</span>
+                                <span class="stat-value" id="compressedSize">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
         </section>
 
         <!-- Settings Panel - Audio -->
