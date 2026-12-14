@@ -50,6 +50,8 @@ const elements = {
 
     // Legacy Elements (will be hidden or used for audio only)
     settingsPanel: document.getElementById('imageSettingsPanel'),
+    compressBtn: document.getElementById('compressBtn'),
+    downloadAllBtn: document.getElementById('downloadAllBtn'),
     resultsSection: document.getElementById('resultsSection'),
     resultsGrid: document.getElementById('resultsGrid')
 };
@@ -551,6 +553,8 @@ function switchMode(mode) {
         document.getElementById('imageSettingsPanel').style.display = 'none';
         document.getElementById('audioSettingsPanel').style.display = 'none';
     }
+
+    document.getElementById('workspaceSection').style.display = 'none';
 
     // Reset results
     document.getElementById('resultsSection').style.display = 'none';
